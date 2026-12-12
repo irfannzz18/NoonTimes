@@ -3,7 +3,7 @@
     <WebView android:id="@+id/webView" android:layout_width="match_parent" android:layout_height="match_parent" />
     <ProgressBar android:id="@+id/progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="3dp" android:indeterminate="true" android:indeterminateTint="#1E6B4F" />
     <LinearLayout android:id="@+id/offline" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="32dp" android:background="#F5F7F3" android:visibility="gone">
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="NoonTimes" android:textColor="#10251F" android:textSize="28sp" android:textStyle="bold" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="NoonBytes" android:textColor="#10251F" android:textSize="28sp" android:textStyle="bold" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:gravity="center" android:text="Unable to connect. Check your internet connection and try again." android:textColor="#718078" android:textSize="15sp" />
         <Button android:id="@+id/retry" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="Try again" />
     </LinearLayout>
