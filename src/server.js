@@ -49,7 +49,7 @@ function auth(req,res,next) { if (!req.session.user) return res.status(401).json
 function role(name) { return (req,res,next) => req.session.user?.role === name ? next() : res.status(403).json({error:'You do not have access to this area.'}); }
 function todayLocal() { return new Intl.DateTimeFormat('en-CA', { timeZone: process.env.APP_TIMEZONE || 'Asia/Kolkata' }).format(new Date()); }
 function dayName(date) { return new Intl.DateTimeFormat('en-US',{weekday:'long',timeZone:'UTC'}).format(new Date(`${date}T12:00:00Z`)); }
-app.get('/api/health', async (_req,res) => { try { await pool.query('SELECT 1'); res.json({ok:true,service:'NoonTimes'}); } catch { res.status(503).json({ok:false}); } });
+app.get('/api/health', async (_req,res) => { try { await pool.query('SELECT 1'); res.json({ok:true,service:'NoonBytes'}); } catch { res.status(503).json({ok:false}); } });
 app.post('/api/auth/register-school', async (req,res) => {
   const {name,email,password,schoolName} = req.body || {};
   if (![name,email,password,schoolName].every(v => typeof v === 'string' && v.trim()) || password.length < 10 || password.length > 100) return res.status(400).json({error:'Enter all details. Password must be at least 10 characters.'});
@@ -82,5 +82,5 @@ app.get('/api/supplier/history',auth,role('supplier'),async(req,res)=>{try{const
 app.use(express.static(path.join(__dirname,'..','public')));
 app.get('*',(req,res)=>res.sendFile(path.join(__dirname,'..','public','index.html')));
 const port=Number(process.env.PORT)||3000;
-initDb().then(()=>app.listen(port,'0.0.0.0',()=>console.log(`NoonTimes listening on ${port}`))).catch(e=>{console.error('Startup failed:',e);process.exit(1);});
+initDb().then(()=>app.listen(port,'0.0.0.0',()=>console.log(`NoonBytes listening on ${port}`))).catch(e=>{console.error('Startup failed:',e);process.exit(1);});
 process.on('SIGTERM',async()=>{await pool.end();process.exit(0);});
