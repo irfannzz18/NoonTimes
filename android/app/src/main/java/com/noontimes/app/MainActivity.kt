@@ -117,7 +117,7 @@ class MainActivity : Activity() {
         counts.clear()
         for(i in 1..10) {
             val row=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL; setPadding(0,dp(5),0,dp(5)) }
-            row.addView(label("Class $i",15f,DARK).apply { width=dp(105) })
+            val classLabel=label("Class $i",15f,DARK).apply { layoutParams=LinearLayout.LayoutParams(dp(105),-2) }; row.addView(classLabel)
             val input=EditText(this).apply { hint="0"; inputType=InputType.TYPE_CLASS_NUMBER; textSize=16f; setSingleLine(true); setPadding(dp(12),dp(8),dp(12),dp(8)); setBackgroundColor(Color.WHITE) }
             input.layoutParams=LinearLayout.LayoutParams(0,dp(48),1f)
             input.addTextChangedListener(object: android.text.TextWatcher {
