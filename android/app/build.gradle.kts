@@ -7,12 +7,12 @@ android {
     namespace = "com.noontimes.app"
     compileSdk = 35
     defaultConfig {
-        applicationId = "com.noontimes.app"
+        applicationId = "com.noonbytes.app"
         minSdk = 24
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
-        val webUrl = providers.gradleProperty("noontimesBaseUrl").orElse("https://noontimes.onrender.com").get()
+        val webUrl = providers.gradleProperty("noontimesBaseUrl").orElse("https://noonbytes.onrender.com").get()
         buildConfigField("String", "WEB_APP_URL", "\"$webUrl\"")
     }
     buildFeatures { buildConfig = true }
