@@ -1,8 +1,8 @@
 {
-  "name": "noontimes-school-lunch-management",
+  "name": "noonbytes-school-lunch-management",
   "version": "1.0.0",
   "private": true,
-  "description": "NoonTimes school lunch strength and supplier reporting platform",
+  "description": "NoonBytes school lunch strength and supplier reporting platform",
   "main": "src/server.js",
   "scripts": {"start":"node src/server.js","check":"node --check src/server.js"},
   "engines": {"node": ">=20"},
