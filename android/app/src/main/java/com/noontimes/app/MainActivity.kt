@@ -52,11 +52,33 @@ class MainActivity : Activity() {
                 cookies.put(url.toURI(), conn.headerFields)
                 val code = conn.responseCode
                 val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-                val text = stream?.bufferedReader()?.use { it.readText() } ?: "{}"
+                val text = stream?.bufferedReader()?.use { it.readText() }?.trim().orEmpty()
                 conn.disconnect()
-                val json = JSONObject(text)
+
+                // Do not assume every server/proxy error body is a JSON object.
+                // Some hosting layers return a JSON string, plain text, or HTML.
+                val json = try {
+                    when (val parsed = org.json.JSONTokener(text.ifBlank { "{}" }).nextValue()) {
+                        is JSONObject -> parsed
+                        is org.json.JSONArray -> JSONObject().put("data", parsed)
+                        is String -> JSONObject().put(if (code in 200..299) "message" else "error", parsed)
+                        else -> JSONObject().put("message", text)
+                    }
+                } catch (_: Exception) {
+                    JSONObject().put(
+                        if (code in 200..299) "message" else "error",
+                        if (text.isBlank()) "The server returned an empty response."
+                        else if (text.startsWith("<")) "The server returned a web page instead of API JSON (HTTP $code). Check the Render service deployment and API URL."
+                        else text.take(300)
+                    )
+                }
+
                 if (code in 200..299) runOnUiThread { success(json) }
-                else runOnUiThread { failure(json.optString("error", "Request failed ($code).")) }
+                else runOnUiThread {
+                    failure(json.optString("error").ifBlank {
+                        json.optString("message").ifBlank { "Request failed (HTTP $code)." }
+                    })
+                }
             } catch (e: Exception) { runOnUiThread { failure(e.message ?: "Unable to connect to NoonBytes server.") } }
         }
     }
