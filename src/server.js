@@ -16,6 +16,7 @@ const app = express();
 app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'], fontSrc: ["'self'", 'https://fonts.gstatic.com'], scriptSrc: ["'self'"], imgSrc: ["'self'", 'data:'] } } }));
 app.use(express.json({ limit: '32kb' }));
+app.use('/api', (_req,res,next) => { res.set('Cache-Control','no-store'); next(); });
 app.use(express.urlencoded({ extended: false, limit: '16kb' }));
 app.use(session({ store: new PgSession({ pool, tableName: 'user_sessions', createTableIfMissing: true }), secret: process.env.SESSION_SECRET, resave: false, saveUninitialized: false, cookie: { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 1000 * 60 * 60 * 10 } }));
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: true, legacyHeaders: false }));
@@ -52,12 +53,12 @@ app.get('/api/health', async (_req,res) => { try { await pool.query('SELECT 1');
 app.post('/api/auth/register-school', async (req,res) => {
   const {name,email,password,schoolName} = req.body || {};
   if (![name,email,password,schoolName].every(v => typeof v === 'string' && v.trim()) || password.length < 10 || password.length > 100) return res.status(400).json({error:'Enter all details. Password must be at least 10 characters.'});
-  try { const hash = await bcrypt.hash(password,12); const result = await pool.query("INSERT INTO users(name,email,password_hash,role,school_name) VALUES($1,$2,$3,'school',$4) RETURNING id,name,email,role,school_name",[name.trim(),email.trim().toLowerCase(),hash,schoolName.trim()]); req.session.user=result.rows[0]; res.status(201).json({user:req.session.user}); }
+  try { const hash = await bcrypt.hash(password,12); const result = await pool.query("INSERT INTO users(name,email,password_hash,role,school_name) VALUES($1,$2,$3,'school',$4) RETURNING id,name,email,role,school_name",[name.trim(),email.trim().toLowerCase(),hash,schoolName.trim()]); await new Promise((resolve,reject)=>req.session.regenerate(err=>err?reject(err):resolve())); req.session.user=result.rows[0]; req.session.save(err=>{ if(err) return res.status(500).json({error:'Account created but sign-in could not be saved. Please sign in.'}); res.status(201).json({user:req.session.user}); }); }
   catch(e) { if(e.code==='23505') return res.status(409).json({error:'An account with this email already exists.'}); console.error(e); res.status(500).json({error:'Could not create account.'}); }
 });
 app.post('/api/auth/login', async (req,res) => {
   const {email,password} = req.body || {}; if(typeof email!=='string'||typeof password!=='string') return res.status(400).json({error:'Enter email and password.'});
-  try { const q=await pool.query('SELECT id,name,email,password_hash,role,school_name,active FROM users WHERE email=$1',[email.trim().toLowerCase()]); const u=q.rows[0]; if(!u||!u.active||!(await bcrypt.compare(password,u.password_hash))) return res.status(401).json({error:'Email or password is incorrect.'}); delete u.password_hash; delete u.active; req.session.user=u; res.json({user:u}); } catch(e){console.error(e);res.status(500).json({error:'Sign in failed.'});}
+  try { const q=await pool.query('SELECT id,name,email,password_hash,role,school_name,active FROM users WHERE email=$1',[email.trim().toLowerCase()]); const u=q.rows[0]; if(!u||!u.active||!(await bcrypt.compare(password,u.password_hash))) return res.status(401).json({error:'Email or password is incorrect.'}); delete u.password_hash; delete u.active; await new Promise((resolve,reject)=>req.session.regenerate(err=>err?reject(err):resolve())); req.session.user=u; req.session.save(err=>{ if(err) return res.status(500).json({error:'Sign-in could not be saved. Please try again.'}); res.json({user:u}); }); } catch(e){console.error(e);res.status(500).json({error:'Sign in failed.'});}
 });
 app.post('/api/auth/logout', (req,res)=>req.session.destroy(()=>res.json({ok:true})));
 app.get('/api/me',auth,(req,res)=>res.json({user:req.session.user,today:todayLocal(),menu}));
